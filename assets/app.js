@@ -62,29 +62,48 @@ async function loadCurrentUser() {
 
 // GET ITEMS FROM SUPABASE
 async function getItems() {
+
     const { data, error } = await supabaseClient
         .from("items")
-        .select("*")
+        .select(`
+            *,
+            categories!items_category_id_fkey (
+                name
+            )
+        `)
         .order("created_at", { ascending: false });
+
     if (error) {
         console.error("Get items error:", error.message);
         return [];
     }
-    return data || [];
+
+    return (data || []).map(item => ({
+        ...item,
+
+        category: item.categories?.name || "",
+
+        date: item.item_date,
+
+        image: item.image_url,
+
+        status: item.item_status === "returned"
+            ? "returned"
+            : item.approval_status,
+
+        reporter: item.owner_id
+    }));
 }
 
 // GET APPROVED ITEMS
 function getApprovedItems(items) {
+
     return items.filter(item =>
-        item.status === "approved" ||
-        item.status === "returned"
+        item.approval_status === "approved"
     );
+
 }
 
-// GET USERS
-function getUsers() {
-    return read(USERS);
-}
 
 // ESCAPE HTML
 function escapeHTML(value) {
@@ -338,16 +357,19 @@ async function homePage() {
 
     const lost = all.filter(item =>
         item.type === "lost" &&
-        item.status !== "rejected"
+        item.approval_status === "approved" &&
+        item.item_status === "active"
     ).length;
 
     const found = all.filter(item =>
         item.type === "found" &&
-        item.status !== "rejected"
+        item.approval_status === "approved" &&
+        item.item_status === "active"
     ).length;
 
     const returned = all.filter(item =>
-        item.status === "returned"
+        item.approval_status === "approved" &&
+        item.item_status === "returned"
     ).length;
     renderPage(`
 
@@ -744,33 +766,60 @@ function reportPage(type) {
 
         }
 
+        // GET CATEGORY ID
+        const { data: categoryData, error: categoryError } =
+            await supabaseClient
+                .from("categories")
+                .select("id")
+                .eq("name", data.get("category"))
+                .single();
+
+        if (categoryError || !categoryData) {
+
+            $("#formMessage").innerHTML = `
+                <div class="notice error">
+                    Category not found in database.
+                </div>
+            `;
+
+            return;
+        }
+
+
+        // PREPARE ITEM DATA
         const newItem = {
             title: data.get("title").trim(),
             type: type,
-            category: data.get("category"),
+            category_id: categoryData.id,
+            description: data.get("description").trim(),
             location: data.get("location").trim(),
             region: data.get("region"),
-            date: data.get("date"),
+            item_date: data.get("date"),
             contact: data.get("contact"),
-            description: data.get("description").trim(),
-            image: image,
-            status: "pending",
-            reporter: user.email
+            image_url: image || null,
+            approval_status: "pending",
+            item_status: "active",
+            owner_id: user.id
+
         };
 
-const { error } = await supabaseClient
-    .from("items")
-    .insert([newItem]);
 
-if (error) {
-    $("#formMessage").innerHTML = `
-        <div class="notice error">
-            ${escapeHTML(error.message)}
-        </div>
-    `;
-    return;
-}
+    
+        // INSERT INTO SUPABASE
+        const { error: insertError } = await supabaseClient
+            .from("items")
+            .insert([newItem]);
 
+        if (insertError) {
+            $("#formMessage").innerHTML = `
+                <div class="notice error">
+                    ${escapeHTML(insertError.message)}
+                </div>
+            `;
+            return;
+        }
+
+        // SUCCESS MESSAGE
         $("#formMessage").innerHTML = `
             <div class="notice success">
                 Your report has been submitted successfully.
@@ -779,6 +828,7 @@ if (error) {
         `;
 
         form.reset();
+
 
     });
 
@@ -959,9 +1009,9 @@ async function itemDetailsPage() {
     }
 
     if (
-        item.status === "pending" &&
+        item.approval_status !== "approved" &&
         user?.role !== "admin" &&
-        user?.email !== item.reporter
+        user?.id !== item.owner_id
     ) {
 
         renderPage(`
@@ -1079,13 +1129,27 @@ async function itemDetailsPage() {
 
     $("#claimBtn")?.addEventListener("click", async () => {
 
-    if (user.email === item.reporter) {
+    if (user.id === item.owner_id) {
 
         $("#claimMessage").innerHTML = `
             <div class="notice">
                 You submitted this report.
             </div>
         `;
+        return;
+    }
+
+    if (
+        item.approval_status !== "approved" ||
+        item.item_status !== "active"
+    ) {
+
+        $("#claimMessage").innerHTML = `
+            <div class="notice">
+                This item is not available for claiming.
+            </div>
+        `;
+
         return;
     }
 
@@ -1451,10 +1515,21 @@ async function adminPage() {
 
         const items = await getItems();
 
-        const pending = items.filter(item => item.status === "pending");
-        const approved = items.filter(item => item.status === "approved");
-        const rejected = items.filter(item => item.status === "rejected");
-        const returned = items.filter(item => item.status === "returned");
+       const pending = items.filter(item =>
+    item.approval_status === "pending"
+);
+
+    const approved = items.filter(item =>
+        item.approval_status === "approved"
+    );
+
+    const rejected = items.filter(item =>
+        item.approval_status === "rejected"
+    );
+
+    const returned = items.filter(item =>
+     item.item_status === "returned"
+    );
 
         renderPage(`
 
@@ -1601,7 +1676,9 @@ async function adminPage() {
 
                 const { error } = await supabaseClient
                     .from("items")
-                    .update({ status: newStatus })
+                    .update({
+                    approval_status: newStatus
+                    })
                     .eq("id", id);
 
                 if (error) {
@@ -1640,7 +1717,7 @@ async function profilePage() {
     const allItems = await getItems();
 
     const myItems = allItems.filter(item =>
-        item.reporter === user.email
+        item.owner_id === user.id
     );
 
     renderPage(`
