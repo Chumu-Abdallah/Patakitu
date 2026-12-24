@@ -959,7 +959,7 @@ async function browsePage() {
             : `
                 <div class="panel empty">
 
-                    <div style="font-size:40px">🔍</div>
+                    <div style="font-size:40px"><span class="material-icons">search</span></div>
 
                     <h3>No Matching Items</h3>
 
