@@ -492,7 +492,8 @@ th {
     }
 
     .hero-art {
-        display: none;
+        display: block;
+
     }
 
     .grid {
@@ -764,5 +765,46 @@ th {
         font-size: 14px;
         width: 100%;
         padding: 5px 0;
+    }
+}
+
+/*FIX MOBILE CONTENT VISIBILITY */
+@media (max-width: 560px) {
+    .container,
+    .panel,
+    .card,
+    .hero,
+    .stats,
+    .grid,
+    .form-grid,
+    .item-layout {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .panel,
+    .card-body {
+        overflow-wrap: break-word;
+    }
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stat {
+        min-width: 0;
+    }
+    .stat strong,
+    .stat span {
+        overflow-wrap: anywhere;
+    }
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .item-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    img {
+        max-width: 100%;
     }
 }

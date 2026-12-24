@@ -244,7 +244,8 @@ function itemCard(item) {
 
     const image = item.image
         ? `<img src="${item.image}" alt="${escapeHTML(item.title)}">`
-        : item.type === "lost" ? "🔎" : "📦";
+        : item.type === "lost" ? `<span class="material-icons">search</span>`
+                                : `<span class="material-icons">inventory_2</span>`;
 
     return `
 
@@ -273,11 +274,13 @@ function itemCard(item) {
                 </h3>
 
                 <p class="muted">
-                    📍 ${escapeHTML(item.location)}
+                    <span class="material-icons">location_on</span>
+                    ${escapeHTML(item.location)}
                 </p>
 
                 <p class="muted">
-                    📅 ${escapeHTML(item.date)}
+                    <span class="material-icons">calendar_month</span>
+                    ${escapeHTML(item.date)}
                 </p>
 
                 <div class="card-actions">
@@ -302,18 +305,28 @@ function itemCard(item) {
     `;
 }
 
+// HOME PAGE TYPING EFFECT
+function typingEffect() {
+    const text = "PataKitu connects people who have lost belongings with people who have found them around IAA Arusha Campus and the surrounding community.";
 
-// APPROVED ITEMS
-function getApprovedItems() {
+    const element = document.getElementById("typing-text");
 
-    return getItems().filter(item =>
+    if (!element) return;
 
-        item.status === "approved" ||
-        item.status === "returned"
+    let index = 0;
+    element.textContent = "";
 
-    );
+    function type() {
+        if (index < text.length) {
+            element.textContent += text.charAt(index);
+            index++;
+            setTimeout(type, 35);
+        }
+    }
 
+    type();
 }
+
 
 
 // HOME PAGE
@@ -353,10 +366,12 @@ async function homePage() {
                     </h1>
 
                     <p>
-                        PataKitu connects people who have lost
-                        belongings with people who have found
-                        them around IAA Arusha Campus and
-                        the surrounding community.
+
+                    <span id="typing-text"></span>
+                    <span class="material-icons" style="font-size:18px; vertical-align:middle;">
+                    edit
+                    </span>
+                                
                     </p>
 
                     <form class="hero-search" id="homeSearch">
@@ -397,7 +412,9 @@ async function homePage() {
 
                 <div class="hero-art">
 
-                    <div class="emoji">🧭</div>
+                    <div class="emoji">
+                    <span class="material-icons">explore</span>
+                    </div>
 
                     <h3>
                         Every Item Has a Way Home
@@ -460,6 +477,7 @@ async function homePage() {
 
     `);
 
+    typingEffect();
     $("#homeSearch").addEventListener("submit", event => {
 
         event.preventDefault();
@@ -962,7 +980,7 @@ async function itemDetailsPage() {
 
         ? `<img src="${item.image}" alt="${escapeHTML(item.title)}">`
 
-        : "📦";
+        :`<span class="material-icons">inventory_2</span>`;
 
     renderPage(`
 
@@ -1011,14 +1029,14 @@ async function itemDetailsPage() {
                     </p>
 
                     <div class="notice">
-
-                        📍 <strong>Location:</strong>
+                        <span class="material-icons">location_on</span>
+                         <strong>Location:</strong>
                         ${escapeHTML(item.location)},
                         ${escapeHTML(item.region)}
 
                         <br>
-
-                        📅 <strong>Date:</strong>
+                        <span class="material-icons">calendar_month</span>
+                        <strong>Date:</strong>
                         ${escapeHTML(item.date)}
 
                     </div>
@@ -1119,34 +1137,6 @@ async function itemDetailsPage() {
 
     });
 
-        const { data, error } = await supabaseClient
-            .from("claims")
-            .insert([{
-            item_id: item.id,
-            claimer_id: currentUser.id,
-            message: "",
-            status: "pending"
-        }])
-        .select()
-        .single();
-
-    if (error) {
-    if (error.code === "23505") {
-        alert("You have already submitted a claim for this item.");
-    } else {
-        console.error("Claim error:", error.message);
-        alert("Failed to submit claim.");
-    }
-    return;
-    }
-
-    alert("Your claim has been submitted successfully.");
-        $("#claimMessage").innerHTML = `
-            <div class="notice success">
-                Your claim has been submitted successfully.
-                The ownership must be verified.
-            </div>
-        `;
 };
 
 
@@ -1446,10 +1436,8 @@ function loginPage() {
 }
 
 
-// ========================================
-// ADMIN DASHBOARD
-// ========================================
 
+// ADMIN DASHBOARD
 async function adminPage() {
 
     const user = getUser();
@@ -1633,10 +1621,8 @@ async function adminPage() {
 }
 
 
-// ========================================
-// NORMAL USER PROFILE
-// ========================================
 
+// NORMAL USER PROFILE
 async function profilePage() {
 
     const user = getUser();
@@ -1805,7 +1791,6 @@ async function profilePage() {
     `);
 
     // UPDATE PROFILE
-
     $("#profileForm").addEventListener("submit", async event => {
 
         event.preventDefault();
@@ -1858,7 +1843,6 @@ async function profilePage() {
 
 
     // CHANGE PASSWORD
-
     $("#passwordForm").addEventListener("submit", async event => {
 
         event.preventDefault();
