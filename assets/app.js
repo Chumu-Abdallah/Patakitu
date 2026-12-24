@@ -35,7 +35,7 @@ function getUser() {
 
 const SUPABASE_URL = "https://eeeztofwcnstsccadnwz.supabase.co";
 
-const SUPABASE_ANON_KEY = "WEKA_SUPABASE_ANON_KEY_YAKO_HAPAeyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlZXp0b2Z3Y25zdHNjY2Fkbnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NDU4MTIsImV4cCI6MjExMzEyMTgxMn0.Of76SWOyOe_mqRyWRAO7uAHeudaro3lIyVKF2OKswJ8";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlZXp0b2Z3Y25zdHNjY2Fkbnd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NDU4MTIsImV4cCI6MjExMzEyMTgxMn0.Of76SWOyOe_mqRyWRAO7uAHeudaro3lIyVKF2OKswJ8";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
