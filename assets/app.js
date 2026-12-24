@@ -1436,6 +1436,461 @@ function loginPage() {
 }
 
 
+// ========================================
+// ADMIN DASHBOARD
+// ========================================
+
+function adminPage() {
+
+    const user = getUser();
+
+    if (!user || user.role !== "admin") {
+        location.href = "login.html";
+        return;
+    }
+
+    function displayDashboard() {
+
+        const items = getItems();
+
+        const pending = items.filter(item => item.status === "pending");
+        const approved = items.filter(item => item.status === "approved");
+        const rejected = items.filter(item => item.status === "rejected");
+        const returned = items.filter(item => item.status === "returned");
+
+        renderPage(`
+
+            <main class="container">
+
+                <div class="page-title">
+                    <h1>Admin Dashboard</h1>
+                    <p>Manage lost and found reports.</p>
+                </div>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <strong>${items.length}</strong>
+                        <span>Total Reports</span>
+                    </div>
+
+                    <div class="stat">
+                        <strong>${pending.length}</strong>
+                        <span>Pending</span>
+                    </div>
+
+                    <div class="stat">
+                        <strong>${approved.length}</strong>
+                        <span>Approved</span>
+                    </div>
+
+                    <div class="stat">
+                        <strong>${returned.length}</strong>
+                        <span>Returned</span>
+                    </div>
+
+                </div>
+
+                <div class="section-head">
+                    <div>
+                        <h2>Pending Reports</h2>
+                        <p>Review reports before publishing.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+
+                    ${
+                        pending.length
+                        ? pending.map(item => `
+
+                            <div class="card-body"
+                                 style="border-bottom:1px solid var(--border);">
+
+                                <h3>${escapeHTML(item.title)}</h3>
+
+                                <p>
+                                    Type: ${escapeHTML(item.type)}
+                                </p>
+
+                                <p>
+                                    Category: ${escapeHTML(item.category)}
+                                </p>
+
+                                <p>
+                                    Location: ${escapeHTML(item.location)}
+                                </p>
+
+                                <p>
+                                    Reporter: ${escapeHTML(item.reporter)}
+                                </p>
+
+                                <p>
+                                    ${escapeHTML(item.description)}
+                                </p>
+
+                                <div class="form-actions">
+
+                                    <button class="btn primary"
+                                            data-action="approve"
+                                            data-id="${escapeHTML(item.id)}">
+                                        Approve
+                                    </button>
+
+                                    <button class="btn outline"
+                                            data-action="reject"
+                                            data-id="${escapeHTML(item.id)}">
+                                        Reject
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        `).join("")
+                        : `<div class="empty">
+                            <h3>No Pending Reports</h3>
+                            <p>All reports have been reviewed.</p>
+                           </div>`
+                    }
+
+                </div>
+
+                <div class="section-head">
+                    <div>
+                        <h2>All Reports</h2>
+                        <p>Overview of submitted reports.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+
+                    ${
+                        items.length
+                        ? items.map(item => `
+
+                            <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+
+                                <strong>${escapeHTML(item.title)}</strong>
+
+                                <p class="muted">
+                                    ${escapeHTML(item.type)}
+                                    |
+                                    ${escapeHTML(item.status)}
+                                </p>
+
+                            </div>
+
+                        `).join("")
+                        : `<p>No reports available.</p>`
+                    }
+
+                </div>
+
+            </main>
+
+        `);
+
+        document.querySelectorAll("[data-action]").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const id = button.dataset.id;
+                const action = button.dataset.action;
+
+                const allItems = getItems();
+
+                const selectedItem = allItems.find(item => item.id === id);
+
+                if (!selectedItem) return;
+
+                selectedItem.status =
+                    action === "approve" ? "approved" : "rejected";
+
+                save(DB, allItems);
+
+                displayDashboard();
+
+            });
+
+        });
+
+    }
+
+    displayDashboard();
+}
+
+
+// ========================================
+// NORMAL USER PROFILE
+// ========================================
+
+async function profilePage() {
+
+    const user = getUser();
+
+    if (!user) {
+        location.href = "login.html";
+        return;
+    }
+
+    if (user.role === "admin") {
+        location.href = "admin.html";
+        return;
+    }
+
+    const myItems = getItems().filter(item =>
+        item.reporter === user.email
+    );
+
+    renderPage(`
+
+        <main class="container">
+
+            <div class="page-title">
+                <h1>My Profile</h1>
+                <p>Manage your PataKitu account.</p>
+            </div>
+
+            <div class="panel">
+
+                <h2>Personal Information</h2>
+
+                <form id="profileForm">
+
+                    <div class="form-grid">
+
+                        <div class="field">
+
+                            <label>Full Name</label>
+
+                            <input
+                                name="full_name"
+                                value="${escapeHTML(user.name)}"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="field">
+
+                            <label>Email Address</label>
+
+                            <input
+                                type="email"
+                                value="${escapeHTML(user.email)}"
+                                disabled
+                            >
+
+                        </div>
+
+                        <div class="field">
+
+                            <label>Phone Number</label>
+
+                            <input
+                                name="phone"
+                                type="tel"
+                                value="${escapeHTML(user.phone)}"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <div id="profileMessage"></div>
+
+                    <div class="form-actions">
+
+                        <button class="btn primary" type="submit">
+                            Save Changes
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="panel" style="margin-top:20px;">
+
+                <h2>Change Password</h2>
+
+                <form id="passwordForm">
+
+                    <div class="field">
+
+                        <label>New Password</label>
+
+                        <input
+                            type="password"
+                            name="password"
+                            minlength="6"
+                            required
+                        >
+
+                    </div>
+
+                    <div id="passwordMessage"></div>
+
+                    <button class="btn primary" type="submit">
+                        Update Password
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="section-head">
+
+                <div>
+                    <h2>My Reports</h2>
+                    <p>Reports submitted using your account.</p>
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                ${
+                    myItems.length
+                    ? myItems.map(item => `
+
+                        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+
+                            <h3>${escapeHTML(item.title)}</h3>
+
+                            <p>
+                                Type: ${escapeHTML(item.type)}
+                            </p>
+
+                            <p>
+                                Status:
+                                <strong>${escapeHTML(item.status)}</strong>
+                            </p>
+
+                            <a href="item.html?id=${encodeURIComponent(item.id)}"
+                               class="btn outline small">
+                                View Report
+                            </a>
+
+                        </div>
+
+                    `).join("")
+                    : `<div class="empty">
+                        <h3>No Reports Yet</h3>
+                        <p>You have not submitted any reports.</p>
+                       </div>`
+                }
+
+            </div>
+
+        </main>
+
+    `);
+
+    // UPDATE PROFILE
+
+    $("#profileForm").addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const data = new FormData(form);
+
+        const fullName = data.get("full_name").trim();
+        const phone = data.get("phone").trim();
+
+        const button = form.querySelector("button");
+
+        button.disabled = true;
+
+        try {
+
+            const { error } = await supabaseClient
+                .from("profiles")
+                .update({
+                    full_name: fullName,
+                    phone: phone
+                })
+                .eq("id", user.id);
+
+            if (error) throw error;
+
+            await loadCurrentUser();
+
+            $("#profileMessage").innerHTML = `
+                <div class="notice success">
+                    Profile updated successfully.
+                </div>
+            `;
+
+        } catch (error) {
+
+            $("#profileMessage").innerHTML = `
+                <div class="notice error">
+                    ${escapeHTML(error.message)}
+                </div>
+            `;
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    });
+
+
+    // CHANGE PASSWORD
+
+    $("#passwordForm").addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const password = new FormData(form).get("password");
+
+        const button = form.querySelector("button");
+
+        button.disabled = true;
+
+        try {
+
+            const { error } = await supabaseClient.auth.updateUser({
+                password: password
+            });
+
+            if (error) throw error;
+
+            $("#passwordMessage").innerHTML = `
+                <div class="notice success">
+                    Password changed successfully.
+                </div>
+            `;
+
+            form.reset();
+
+        } catch (error) {
+
+            $("#passwordMessage").innerHTML = `
+                <div class="notice error">
+                    ${escapeHTML(error.message)}
+                </div>
+            `;
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    });
+
+}
+
+
 // PAGE ROUTING
 document.addEventListener("DOMContentLoaded", async () => {
     await loadCurrentUser();
@@ -1469,6 +1924,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         case "login":
             loginPage();
             break;
+        case "admin":
+            adminPage();
+            break;
+
+        case "profile":
+            profilePage();
+            break;    
 
         default:
             console.error("Page not recognized:", page);
