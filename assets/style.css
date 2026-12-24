@@ -1,6 +1,5 @@
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap');
-
 :root {
     --primary: #1769aa;
     --dark: #142b4a;
@@ -62,14 +61,16 @@ button, input, select, textarea {
 }
 
 .navlinks {
+    margin-top: 12px;
+    gap: 10px;
     display: flex;
-    align-items: center;
-    gap: 18px;
     flex-wrap: wrap;
+    align-items: center;
 }
 
 .navlinks a {
-    font-size: 14px;
+    font-size: 13px;
+    padding: 5px 0;
     font-weight: 600;
     color: var(--muted);
 }
@@ -79,9 +80,11 @@ button, input, select, textarea {
 }
 
 .navright {
-    display: flex;
-    gap: 10px;
-    align-items: center;
+     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    justify-content: flex-start;
 }
 
 .container {
@@ -574,5 +577,101 @@ th {
 
     .page-title h1 {
         font-size: 26px;
+    }
+}
+
+/*PATakITU MOBILE RESPONSIVENESS*/
+@media (max-width: 560px) {
+    body {
+        overflow-x: hidden;
+    }
+    .nav {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .brand {
+        font-size: 21px;
+    }
+    .navlinks {
+        width: 100%;
+        gap: 12px;
+    }
+    .navright {
+        width: 100%;
+    }
+    .navright .btn {
+        flex: 1;
+    }
+    .hero {
+        border-radius: 15px;
+        padding: 24px 17px;
+    }
+    .hero h1 {
+        font-size: 29px;
+        line-height: 1.25;
+    }
+    .hero p {
+        font-size: 14px;
+    }
+    .stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .stat strong {
+        font-size: 19px;
+    }
+    .stat span {
+        font-size: 11px;
+    }
+    .grid {
+        grid-template-columns: 1fr;
+    }
+    .card-actions {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .filters {
+        grid-template-columns: 1fr;
+    }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    .item-layout {
+        grid-template-columns: 1fr;
+    }
+    .detail-image {
+        min-height: 220px;
+    }
+    .section-head {
+        flex-wrap: wrap;
+    }
+    .section-head h2 {
+        font-size: 20px;
+    }
+    .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .panel {
+        padding: 15px;
+    }
+    .form-actions {
+        flex-direction: column;
+    }
+    .form-actions .btn {
+        width: 100%;
+    }
+}
+@media (max-width: 360px) {
+    .hero h1 {
+        font-size: 25px;
+    }
+    .stats {
+        grid-template-columns: 1fr;
+    }
+    .navlinks {
+        gap: 8px;
     }
 }
