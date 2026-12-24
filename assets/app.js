@@ -1,30 +1,9 @@
 // PATAKITU - LOST AND FOUND SYSTEM
 
-// DATABASE STORAGE
-const DB = "patakitu_items";
-const USERS = "patakitu_users";
-const SESSION = "patakitu_session";
-const CLAIMS = "patakitu_claims";
-
 // HTML SELECTOR
 const $ = selector => document.querySelector(selector);
 
-// READ DATA
-function read(key, fallback = []) {
-    try {
-        return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-// SAVE DATA
-function save(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-}
-
 // SUPABASE USER SESSION
-
 let currentUser = null;
 
 function getUser() {
@@ -81,9 +60,25 @@ async function loadCurrentUser() {
     };
 }
 
-// GET ITEMS
-function getItems() {
-    return read(DB);
+// GET ITEMS FROM SUPABASE
+async function getItems() {
+    const { data, error } = await supabaseClient
+        .from("items")
+        .select("*")
+        .order("created_at", { ascending: false });
+    if (error) {
+        console.error("Get items error:", error.message);
+        return [];
+    }
+    return data || [];
+}
+
+// GET APPROVED ITEMS
+function getApprovedItems(items) {
+    return items.filter(item =>
+        item.status === "approved" ||
+        item.status === "returned"
+    );
 }
 
 // GET USERS
@@ -105,7 +100,6 @@ function escapeHTML(value) {
 
 
 // NAVIGATION BAR
-
 function navigation() {
     const user = getUser();
 
@@ -323,13 +317,11 @@ function getApprovedItems() {
 
 
 // HOME PAGE
-function homePage() {
+async function homePage() {
 
-    const all = getItems();
+    const all = await getItems();
 
-    const recent = getApprovedItems()
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, 3);
+    const recent = getApprovedItems(all).slice(0, 3);
 
     const lost = all.filter(item =>
         item.type === "lost" &&
@@ -344,7 +336,6 @@ function homePage() {
     const returned = all.filter(item =>
         item.status === "returned"
     ).length;
-
     renderPage(`
 
         <main class="container">
@@ -735,41 +726,32 @@ function reportPage(type) {
 
         }
 
-        const allItems = getItems();
-
         const newItem = {
-
-            id: "PK" + Date.now(),
-
             title: data.get("title").trim(),
-
             type: type,
-
             category: data.get("category"),
-
             location: data.get("location").trim(),
-
             region: data.get("region"),
-
             date: data.get("date"),
-
             contact: data.get("contact"),
-
             description: data.get("description").trim(),
-
             image: image,
-
             status: "pending",
-
-            reporter: user.email,
-
-            createdAt: Date.now()
-
+            reporter: user.email
         };
 
-        allItems.push(newItem);
+const { error } = await supabaseClient
+    .from("items")
+    .insert([newItem]);
 
-        save(DB, allItems);
+if (error) {
+    $("#formMessage").innerHTML = `
+        <div class="notice error">
+            ${escapeHTML(error.message)}
+        </div>
+    `;
+    return;
+}
 
         $("#formMessage").innerHTML = `
             <div class="notice success">
@@ -786,7 +768,7 @@ function reportPage(type) {
 
 
 // BROWSE AND SEARCH ITEMS
-function browsePage() {
+async function browsePage() {
 
     const initialQuery =
         new URLSearchParams(location.search).get("q") || "";
@@ -866,7 +848,7 @@ function browsePage() {
         </main>
 
     `);
-
+    const allItems = await getItems();
     function filterItems() {
 
         const query = $("#search").value.toLowerCase();
@@ -877,7 +859,7 @@ function browsePage() {
 
         const region = $("#region").value;
 
-        const results = getApprovedItems().filter(item => {
+        const results = getApprovedItems(allItems).filter(item => {
 
             const text = (
                 item.title + " " +
@@ -932,12 +914,12 @@ function browsePage() {
 
 
 // ITEM DETAILS
-function itemDetailsPage() {
-
+async function itemDetailsPage() {
     const id =
         new URLSearchParams(location.search).get("id");
 
-    const item = getItems().find(x => x.id === id);
+    const items = await getItems();
+    const item = items.find(x => String(x.id) === id);
 
     const user = getUser();
 
@@ -1077,67 +1059,95 @@ function itemDetailsPage() {
 
     `);
 
-    $("#claimBtn")?.addEventListener("click", () => {
+    $("#claimBtn")?.addEventListener("click", async () => {
 
-        const claims = read(CLAIMS);
+    if (user.email === item.reporter) {
 
-        if (user.email === item.reporter) {
+        $("#claimMessage").innerHTML = `
+            <div class="notice">
+                You submitted this report.
+            </div>
+        `;
+        return;
+    }
 
-            $("#claimMessage").innerHTML = `
-                <div class="notice">
-                    You submitted this report.
-                </div>
-            `;
+    // CHECK EXISTING CLAIM IN SUPABASE
+    const { data: existing, error: checkError } =
+        await supabaseClient
+            .from("claims")
+            .select("id")
+            .eq("item_id", item.id)
+            .eq("claimer_id", currentUser.id)
+            .maybeSingle();
 
-            return;
+        if (checkError) {
+        console.error("Claims error:", checkError.message);
+        return;
+    }
 
-        }
+    if (existing) {
+        $("#claimMessage").innerHTML = `
+            <div class="notice">
+                You have already submitted a claim.
+            </div>
+        `;
+        return;
+    }
 
-        const existing = claims.some(claim =>
-            claim.itemId === item.id &&
-            claim.user === user.email
-        );
+    // SUBMIT CLAIM TO SUPABASE
+    const { error } = await supabaseClient
+        .from("claims")
+        .insert([{
+            item_id: item.id,
+            claimer_id: currentUser.id,
+            message: "",
+            status: "pending"
+        }]);
 
-        if (existing) {
+    if (error) {
+        console.error("Claim error:", error.message);
+        alert(error.message);
+        return;
+    }
 
-            $("#claimMessage").innerHTML = `
-                <div class="notice">
-                    You have already submitted a claim.
-                </div>
-            `;
+    $("#claimMessage").innerHTML = `
+        <div class="notice success">
+            Your claim has been submitted successfully.
+            The ownership must be verified.
+        </div>
+    `;
 
-            return;
+    });
 
-        }
+        const { data, error } = await supabaseClient
+            .from("claims")
+            .insert([{
+            item_id: item.id,
+            claimer_id: currentUser.id,
+            message: "",
+            status: "pending"
+        }])
+        .select()
+        .single();
 
-        claims.push({
+    if (error) {
+    if (error.code === "23505") {
+        alert("You have already submitted a claim for this item.");
+    } else {
+        console.error("Claim error:", error.message);
+        alert("Failed to submit claim.");
+    }
+    return;
+    }
 
-            id: "CL" + Date.now(),
-
-            itemId: item.id,
-
-            user: user.email,
-
-            name: user.name,
-
-            status: "pending",
-
-            createdAt: Date.now()
-
-        });
-
-        save(CLAIMS, claims);
-
+    alert("Your claim has been submitted successfully.");
         $("#claimMessage").innerHTML = `
             <div class="notice success">
                 Your claim has been submitted successfully.
                 The ownership must be verified.
             </div>
         `;
-
-    });
-
-}
+};
 
 
 // USER REGISTRATION
@@ -1440,7 +1450,7 @@ function loginPage() {
 // ADMIN DASHBOARD
 // ========================================
 
-function adminPage() {
+async function adminPage() {
 
     const user = getUser();
 
@@ -1449,9 +1459,9 @@ function adminPage() {
         return;
     }
 
-    function displayDashboard() {
+    async function displayDashboard() {
 
-        const items = getItems();
+        const items = await getItems();
 
         const pending = items.filter(item => item.status === "pending");
         const approved = items.filter(item => item.status === "approved");
@@ -1593,23 +1603,25 @@ function adminPage() {
 
         document.querySelectorAll("[data-action]").forEach(button => {
 
-            button.addEventListener("click", () => {
+            button.addEventListener("click", async () => {
 
                 const id = button.dataset.id;
                 const action = button.dataset.action;
 
-                const allItems = getItems();
-
-                const selectedItem = allItems.find(item => item.id === id);
-
-                if (!selectedItem) return;
-
-                selectedItem.status =
+                const newStatus =
                     action === "approve" ? "approved" : "rejected";
 
-                save(DB, allItems);
+                const { error } = await supabaseClient
+                    .from("items")
+                    .update({ status: newStatus })
+                    .eq("id", id);
 
-                displayDashboard();
+                if (error) {
+                    alert(error.message);
+                    return;
+                }
+
+                await displayDashboard();
 
             });
 
@@ -1639,7 +1651,9 @@ async function profilePage() {
         return;
     }
 
-    const myItems = getItems().filter(item =>
+    const allItems = await getItems();
+
+    const myItems = allItems.filter(item =>
         item.reporter === user.email
     );
 
