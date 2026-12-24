@@ -172,10 +172,8 @@ function navigation() {
     `;
 }
 
-// ========================================
-// FOOTER
-// ========================================
 
+// FOOTER
 function footer() {
 
     return `
@@ -199,10 +197,7 @@ function footer() {
     `;
 }
 
-// ========================================
 // MAIN PAGE LAYOUT
-// ========================================
-
 function renderPage(content) {
 
     $("#app").innerHTML =
@@ -232,10 +227,8 @@ function renderPage(content) {
     }
 }
 
-// ========================================
-// ITEM CARD
-// ========================================
 
+// ITEM CARD
 function itemCard(item) {
 
     const image = item.image
@@ -298,10 +291,8 @@ function itemCard(item) {
     `;
 }
 
-// ========================================
-// APPROVED ITEMS
-// ========================================
 
+// APPROVED ITEMS
 function getApprovedItems() {
 
     return getItems().filter(item =>
@@ -313,10 +304,8 @@ function getApprovedItems() {
 
 }
 
-// ========================================
-// HOME PAGE
-// ========================================
 
+// HOME PAGE
 function homePage() {
 
     const all = getItems();
@@ -476,10 +465,8 @@ function homePage() {
 
 }
 
-// ========================================
-// REPORT ITEM PAGE
-// ========================================
 
+// REPORT ITEM PAGE
 const categories = [
 
     "Electronics",
@@ -780,10 +767,8 @@ function reportPage(type) {
 
 }
 
-// ========================================
-// BROWSE AND SEARCH ITEMS
-// ========================================
 
+// BROWSE AND SEARCH ITEMS
 function browsePage() {
 
     const initialQuery =
@@ -928,10 +913,8 @@ function browsePage() {
 
 }
 
-// ========================================
-// ITEM DETAILS
-// ========================================
 
+// ITEM DETAILS
 function itemDetailsPage() {
 
     const id =
@@ -1139,10 +1122,8 @@ function itemDetailsPage() {
 
 }
 
-// ========================================
-// USER REGISTRATION
-// ========================================
 
+// USER REGISTRATION
 function registerPage() {
 
     renderPage(`
@@ -1262,6 +1243,7 @@ function registerPage() {
                 password: password,
 
                 options: {
+                    emailRedirectTo: "https://patakitu.netlify.app",
                     data: {
                         full_name: name,
                         phone: phone
@@ -1312,10 +1294,9 @@ function registerPage() {
     
     });
 }
-// ========================================
-// USER LOGIN
-// ========================================
 
+
+// USER LOGIN
 function loginPage() {
 
     renderPage(`
@@ -1437,10 +1418,8 @@ function loginPage() {
 
 }
 
-// ========================================
-// PAGE ROUTING
-// ========================================
 
+// PAGE ROUTING
 document.addEventListener("DOMContentLoaded", async () => {
     await loadCurrentUser();
     const page = document.body.dataset.page;
