@@ -107,21 +107,21 @@ function escapeHTML(value) {
 // NAVIGATION BAR
 
 function navigation() {
-
     const user = getUser();
 
     return `
         <header class="topbar">
-
             <nav class="nav">
 
                 <a href="index.html" class="brand">
                     Pata<span>Kitu</span>.
                 </a>
 
-                <div class="navlinks">
+                <a href="index.html" class="nav-home">
+                    Home
+                </a>
 
-                    <a href="index.html">Home</a>
+                <div class="navlinks" id="navMenu">
 
                     <a href="browse.html">Browse Items</a>
 
@@ -142,9 +142,10 @@ function navigation() {
                     ${
                         user
                         ? `
-                            <span class="user-chip">
-                                ${escapeHTML(user.name)}
-                            </span>
+                            <a href="profile.html"
+                               class="btn outline small">
+                                Profile
+                            </a>
 
                             <button class="btn outline small"
                                     id="logoutBtn">
@@ -166,8 +167,14 @@ function navigation() {
 
                 </div>
 
-            </nav>
+                <button class="menu-toggle"
+                        id="menuToggle"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false">
+                    ☰
+                </button>
 
+            </nav>
         </header>
     `;
 }
@@ -204,6 +211,16 @@ function renderPage(content) {
         navigation() +
         content +
         footer();
+
+    const menuToggle = $("#menuToggle");
+    const navMenu = $("#navMenu");
+    menuToggle?.addEventListener("click", () => {
+        navMenu.classList.toggle("menu-open");
+        const isOpen = navMenu.classList.contains("menu-open");
+
+        menuToggle.textContent = isOpen ? "✕" : "☰";
+        menuToggle.setAttribute("aria-expanded", isOpen);
+    });    
 
     const logout = $("#logoutBtn");
 
